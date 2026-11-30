@@ -1,0 +1,8 @@
+# Copy this file to tools.yml to configure available MCP tools.
+mcp_servers:
+  home_assistant:
+    enabled: true
+    transport: http
+    url: http://homeassistant:8123/api/mcp
+    headers:
+      Authorization: "Bearer ${HOME_ASSISTANT_MCP_TOKEN}"
