@@ -1,0 +1,52 @@
+# Mio configuration. ${VAR} / ${VAR:-default} are expanded from the container environment
+# (set them in the .env next to compose.yml). Secrets belong in .env, not here.
+
+log_level: ${MIO_LOG_LEVEL:-INFO}
+
+home_assistant:
+  url: ${MIO_HA_URL:-http://host.docker.internal:8123}
+  token: ${MIO_HA_TOKEN}
+
+# Microphones: Wyoming satellites that Mio owns (see mio.md, "Microphones").
+# Each satellite can name its own speaker(s); otherwise speakers.default is used.
+microphones: []
+#  - name: living-room
+#    uri: tcp://192.168.1.50:10700
+#    speaker: media_player.living_room
+#  - name: kitchen
+#    uri: tcp://192.168.1.51:10700
+
+speakers:
+  # Home Assistant media_player entity ids (a media_player group works as a speaker group).
+  default: ${MIO_SPEAKERS}
+  # sequential: wait for each clip to finish (works on most players)
+  # queue: enqueue clips on the player (needs enqueue support, gives gapless playback)
+  playback: ${MIO_PLAYBACK:-sequential}
+
+stt:
+  uri: tcp://faster-whisper:10300
+  language: ${MIO_LANGUAGE:-en}
+
+tts:
+  uri: tcp://piper:10200
+  voice: ${PIPER_VOICE:-en_US-lessac-medium}
+
+amadeus:
+  base_url: http://server:8080
+  username: ${MIO_AMADEUS_USERNAME}
+  password: ${MIO_AMADEUS_PASSWORD}
+  model: ${MIO_AMADEUS_MODEL} # empty = first model Amadeus lists
+  thinking: false
+
+audio_server:
+  port: 8099
+  public_url: ${MIO_PUBLIC_URL} # must be reachable by Home Assistant AND the speakers
+
+vad:
+  aggressiveness: 2
+  silence_ms: 800
+  no_speech_timeout_s: 6
+  max_utterance_s: 20
+
+session:
+  idle_timeout_s: 900 # start a new Amadeus chat after this much silence

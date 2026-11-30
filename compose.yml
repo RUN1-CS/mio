@@ -119,7 +119,54 @@ services:
       - /etc/localtime:/etc/localtime:ro
       - /run/dbus:/run/dbus:ro
 
+  faster-whisper:
+    image: ${WHISPER_IMAGE:-rhasspy/wyoming-whisper:latest}
+    command: --model ${WHISPER_MODEL:-small-int8} --language ${MIO_LANGUAGE:-en}
+    volumes:
+      - whisper-data:/data
+    restart: unless-stopped
+
+  piper:
+    image: ${PIPER_IMAGE:-rhasspy/wyoming-piper:latest}
+    command: --voice ${PIPER_VOICE:-en_US-lessac-medium}
+    volumes:
+      - piper-data:/data
+    restart: unless-stopped
+
+  mio:
+    build:
+      context: ./mio
+    image: ghcr.io/run1-cs/amadeus-mio:${MIO_TAG:-local}
+    environment:
+      MIO_LOG_LEVEL: ${MIO_LOG_LEVEL:-INFO}
+      MIO_HA_URL: ${MIO_HA_URL:-http://host.docker.internal:8123}
+      MIO_HA_TOKEN: ${MIO_HA_TOKEN:-}
+      MIO_AMADEUS_USERNAME: ${MIO_AMADEUS_USERNAME:-}
+      MIO_AMADEUS_PASSWORD: ${MIO_AMADEUS_PASSWORD:-}
+      MIO_AMADEUS_MODEL: ${MIO_AMADEUS_MODEL:-}
+      MIO_PUBLIC_URL: ${MIO_PUBLIC_URL:-}
+      MIO_SPEAKERS: ${MIO_SPEAKERS:-}
+      MIO_PLAYBACK: ${MIO_PLAYBACK:-sequential}
+      MIO_LANGUAGE: ${MIO_LANGUAGE:-en}
+      PIPER_VOICE: ${PIPER_VOICE:-en_US-lessac-medium}
+    volumes:
+      - ./mio/config:/config:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "${MIO_PORT:-8099}:8099"
+    depends_on:
+      server:
+        condition: service_healthy
+      faster-whisper:
+        condition: service_started
+      piper:
+        condition: service_started
+    restart: unless-stopped
+
 volumes:
+  whisper-data:
+  piper-data:
   homeassistant-config:
   postgres-data:
   database-backups:
